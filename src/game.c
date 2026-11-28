@@ -25,8 +25,10 @@ void game_update(Game *g, const Input *in) {
     if (in->dx || in->dy) {
         if (g->move_cd <= 0) {
             g->cx += in->dx; g->cy += in->dy;
-            if (g->cx < 0) g->cx = 0; if (g->cy < 0) g->cy = 0;
-            if (g->cx >= MAP_W) g->cx = MAP_W - 1; if (g->cy >= MAP_H) g->cy = MAP_H - 1;
+            if (g->cx < 0) g->cx = 0;
+            if (g->cy < 0) g->cy = 0;
+            if (g->cx >= MAP_W) g->cx = MAP_W - 1;
+            if (g->cy >= MAP_H) g->cy = MAP_H - 1;
             g->move_cd = 3;
         } else g->move_cd--;
     } else g->move_cd = 0;
@@ -34,7 +36,8 @@ void game_update(Game *g, const Input *in) {
     int ncam = g->cam_y;
     if (g->cy < ncam + 3) ncam = g->cy - 3;
     if (g->cy > ncam + VIEW_H - 4) ncam = g->cy - (VIEW_H - 4);
-    if (ncam < 0) ncam = 0; if (ncam > MAP_H - VIEW_H) ncam = MAP_H - VIEW_H;
+    if (ncam < 0) ncam = 0;
+    if (ncam > MAP_H - VIEW_H) ncam = MAP_H - VIEW_H;
     if (ncam != g->cam_y) { g->cam_y = ncam; g->full_redraw = 1; }
     if (in->rb && !g->prev_rb) { g->selected = g->selected % (BLK_COUNT-1) + 1; if (g->selected == BLK_CORE) g->selected = BLK_DRILL; }
     if (in->lb && !g->prev_lb) { g->selected--; if (g->selected == BLK_CORE) g->selected = BLK_WALL; if (g->selected < 1) g->selected = BLK_CONVEYOR; }
