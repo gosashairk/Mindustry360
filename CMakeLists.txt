@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.25)
+project(mindustry360 C)
+add_executable(mindustry360 src/main_xsdk.c)
+set_target_properties(mindustry360 PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+target_compile_options(mindustry360 PRIVATE -Wall -Wextra -Werror)
+xsdk_add_xex(mindustry360 TITLE_ID 0x4D443336 NAME "Mindustry360" VERSION 0.0.1.0)
