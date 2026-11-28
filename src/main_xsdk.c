@@ -43,12 +43,10 @@ int main(void) {
                 xsdk_log_write("DIAGNOSTIC WARNING: present_begin failed: 0x%08X (count=%u)",
                                (unsigned)status, (unsigned)begin_failures);
             }
-            // Do not exit to the dashboard on a temporary display timeout.
+            // Keep the title alive so the dashboard is not mistaken for a normal exit.
             continue;
         }
 
-        // Alternate clearly distinguishable colors so a frozen frame is obvious.
-        // The pattern also confirms that frames continue to reach the display.
         uint32_t color;
         if (((frame / 120u) % 3u) == 0u) {
             color = 0xFF00A0FFu; // blue
@@ -58,6 +56,9 @@ int main(void) {
             color = 0xFFFFB020u; // orange
         }
 
+        // A resolve copies the active eDRAM target and then unsets it.
+        // Re-select it for every frame before clearing it to the diagnostic color.
+        xsdk_gpu_set_target(width, height);
         xsdk_gpu_resolve(address, width, height, color);
         xsdk_present_end();
         ++frame;
@@ -68,8 +69,7 @@ int main(void) {
         }
     }
 
-    // Intentionally unreachable: this diagnostic must not quit on controller input.
-    // The dashboard can be used to terminate the title manually.
+    // Intentionally unreachable: the dashboard can terminate the title manually.
     xsdk_present_close();
     xsdk_gpu_close();
     return 0;
