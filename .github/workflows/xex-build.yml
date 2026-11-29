@@ -13,8 +13,20 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl xz-utils patch python3 cmake ninja-build git zip glslang-tools
       - name: Clone xsdk
         run: git clone --depth 1 https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
+      - name: Cache Xenon toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/xsdk-gcc
+          key: xsdk-xenon-toolchain-v1
       - name: Build Xenon toolchain
-        run: bash "$HOME/xsdk/tools/toolchain/build.sh"
+        run: |
+          # Retry transient mirror/network failures when downloading GNU sources.
+          sed -i 's/curl -sSfL/curl --retry 6 --retry-all-errors --retry-delay 5 -sSfL/' "$HOME/xsdk/tools/toolchain/build.sh"
+          if [ -x "$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-gcc" ]; then
+            echo 'Cached Xenon toolchain found; skipping rebuild.'
+          else
+            bash "$HOME/xsdk/tools/toolchain/build.sh"
+          fi
       - name: Build xsdk runtime
         run: make -C "$HOME/xsdk" -j"$(nproc)" TOOLCHAIN="$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-"
       - name: Configure Mindustry360
