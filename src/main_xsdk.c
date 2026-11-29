@@ -17,7 +17,7 @@ enum {
     SWAP_INTERVAL = 1,
     BEGIN_TIMEOUT_MS = 5000,
     CLEAR_ARGB = 0xFF101018,
-    VERTEX_FLOATS = 4,
+    VERTEX_FLOATS = 6,
     VERTEX_COUNT = 6,
     VERTEX_BYTES = VERTEX_FLOATS * VERTEX_COUNT * 4
 };
@@ -26,21 +26,21 @@ static Game game;
 static uint32_t framebuffer[SCREEN_W * SCREEN_H];
 
 typedef struct {
-    float x, y, u, v;
+    float x, y, z, w, u, v;
 } Vertex;
 
 static const Vertex quad[VERTEX_COUNT] = {
-    {-1.0f,  1.0f, 0.0f, 0.0f},
-    {-1.0f, -1.0f, 0.0f, 1.0f},
-    { 1.0f,  1.0f, 1.0f, 0.0f},
-    { 1.0f,  1.0f, 1.0f, 0.0f},
-    {-1.0f, -1.0f, 0.0f, 1.0f},
-    { 1.0f, -1.0f, 1.0f, 1.0f}
+    {-1.0f,  1.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+    {-1.0f, -1.0f, 0.0f, 1.0f, 0.0f, 1.0f},
+    { 1.0f,  1.0f, 0.0f, 1.0f, 1.0f, 0.0f},
+    { 1.0f,  1.0f, 0.0f, 1.0f, 1.0f, 0.0f},
+    {-1.0f, -1.0f, 0.0f, 1.0f, 0.0f, 1.0f},
+    { 1.0f, -1.0f, 0.0f, 1.0f, 1.0f, 1.0f}
 };
 
 static const XsdkVertexElement vertex_layout[] = {
-    {.usage = XSDK_USAGE_POSITION, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = 0},
-    {.usage = XSDK_USAGE_TEXCOORD, .format = XSDK_VERTEX_FLOAT2, .usage_index = 0, .offset_bytes = 8}
+    {.usage = XSDK_USAGE_POSITION, .format = XSDK_VERTEX_FLOAT4, .offset_bytes = 0},
+    {.usage = XSDK_USAGE_TEXCOORD, .format = XSDK_VERTEX_FLOAT2, .usage_index = 0, .offset_bytes = 16}
 };
 
 static void put_pixel(int x, int y, uint8_t r, uint8_t g, uint8_t b)
