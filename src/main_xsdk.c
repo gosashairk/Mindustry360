@@ -1,4 +1,4 @@
-// Mindustry360 diagnostic 22: poll controller at 10 Hz, keep rendering, never shut down.
+// Mindustry360 diagnostic 23: detect Back, show red, then return without GPU/present cleanup.
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -12,13 +12,14 @@ enum {
     SWAP_INTERVAL = 1,
     BEGIN_TIMEOUT_MS = 5000,
     POLL_EVERY_FRAMES = 6,
+    RED_HOLD_FRAMES = 120,
     SCREEN_CLEAR_NORMAL = 0xFF101018,
     SCREEN_CLEAR_BACK = 0xFFB02020
 };
 
 int main(void)
 {
-    xsdk_log_write("Mindustry360 diagnostic 22: start; controller poll every 6 frames");
+    xsdk_log_write("Mindustry360 diagnostic 23: Back detection, delayed return without cleanup");
     NTSTATUS status = xsdk_gpu_open();
     if (!NT_SUCCESS(status)) {
         xsdk_log_write("Mindustry360 diagnostic: gpu_open failed 0x%08X", (unsigned)status);
@@ -35,18 +36,16 @@ int main(void)
     xsdk_log_write("Mindustry360 diagnostic: presentation opened %ux%u", (unsigned)width, (unsigned)height);
     bool back_seen = false;
     uint32_t frame = 0;
-    uint32_t last_result = ERROR_DEVICE_NOT_CONNECTED;
+    uint32_t red_frames = 0;
 
     for (;;) {
         if (!back_seen && (frame % POLL_EVERY_FRAMES) == 0u) {
             INPUT_STATE state;
-            last_result = XamInputGetState(0, 0, &state);
-            if (last_result == ERROR_SUCCESS && (state.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0) {
+            const uint32_t result = XamInputGetState(0, 0, &state);
+            if (result == ERROR_SUCCESS && (state.gamepad.buttons & INPUT_GAMEPAD_BACK) != 0) {
                 back_seen = true;
                 xsdk_log_write("Mindustry360 diagnostic: Back detected at frame %u", (unsigned)frame);
             }
-            if ((frame % 600u) == 0u)
-                xsdk_log_write("Mindustry360 diagnostic: input result 0x%08X", (unsigned)last_result);
         }
 
         uint32_t address = 0;
@@ -60,5 +59,13 @@ int main(void)
         xsdk_gpu_resolve(address, width, height, clear);
         xsdk_present_end();
         ++frame;
+
+        if (back_seen) {
+            ++red_frames;
+            if (red_frames >= RED_HOLD_FRAMES) {
+                xsdk_log_write("Mindustry360 diagnostic: returning from main without GPU/present cleanup");
+                return 0;
+            }
+        }
     }
 }
