@@ -65,8 +65,13 @@ int main(void)
             xsdk_log_write("Mindustry360 diagnostic: presented %u frames", (unsigned)frame);
     }
 
+    xsdk_log_write("Mindustry360 diagnostic: Back detected after %u frames", (unsigned)frame);
+    xsdk_log_write("Mindustry360 diagnostic: before present_close");
     xsdk_present_close();
+    xsdk_log_write("Mindustry360 diagnostic: after present_close");
+    xsdk_log_write("Mindustry360 diagnostic: before gpu_close");
     status = xsdk_gpu_close();
+    xsdk_log_write("Mindustry360 diagnostic: after gpu_close status 0x%08X", (unsigned)status);
     if (!NT_SUCCESS(status))
         xsdk_log_write("Mindustry360 diagnostic: gpu_close failed 0x%08X", (unsigned)status);
     xsdk_log_write("Mindustry360 diagnostic: stopped after %u frames", (unsigned)frame);
