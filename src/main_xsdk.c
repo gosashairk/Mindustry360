@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "game.h"
-#include "game_shaders.h"
+#include "mindustry360_shaders.h"
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
