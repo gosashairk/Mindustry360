@@ -1,4 +1,4 @@
-// Mindustry360 staged boot diagnostic: isolate XSDK GPU/display presentation from shaders and textures.
+// Mindustry360 diagnostic: verify Back input without entering XSDK shutdown/cleanup.
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -11,8 +11,8 @@ enum {
     BUFFERS = 2,
     SWAP_INTERVAL = 1,
     BEGIN_TIMEOUT_MS = 5000,
-    SCREEN_CLEAR_A = 0xFF101018,
-    SCREEN_CLEAR_B = 0xFF183020
+    SCREEN_CLEAR_NORMAL = 0xFF101018,
+    SCREEN_CLEAR_BACK = 0xFFB02020
 };
 
 static bool back_pressed(void)
@@ -25,55 +25,46 @@ static bool back_pressed(void)
 
 int main(void)
 {
-    xsdk_log_write("Mindustry360 diagnostic 18: start");
+    xsdk_log_write("Mindustry360 diagnostic 20: start");
     NTSTATUS status = xsdk_gpu_open();
     if (!NT_SUCCESS(status)) {
         xsdk_log_write("Mindustry360 diagnostic: gpu_open failed 0x%08X", (unsigned)status);
         return 1;
     }
-    xsdk_log_write("Mindustry360 diagnostic: GPU opened");
 
     uint32_t width = 0, height = 0;
     status = xsdk_present_open(XSDK_DISPLAY_720P, BUFFERS, SWAP_INTERVAL, &width, &height);
     if (!NT_SUCCESS(status)) {
         xsdk_log_write("Mindustry360 diagnostic: present_open failed 0x%08X", (unsigned)status);
-        xsdk_gpu_close();
-        return 1;
+        // Deliberately avoid GPU/presentation teardown in this diagnostic.
+        for (;;) { }
     }
-    xsdk_log_write("Mindustry360 diagnostic: presentation opened %ux%u", (unsigned)width, (unsigned)height);
 
+    xsdk_log_write("Mindustry360 diagnostic: presentation opened %ux%u", (unsigned)width, (unsigned)height);
+    bool back_seen = false;
     uint32_t frame = 0;
+
     for (;;) {
-        if (back_pressed())
-            break;
+        if (!back_seen && back_pressed()) {
+            back_seen = true;
+            xsdk_log_write("Mindustry360 diagnostic: Back input detected; cleanup intentionally disabled");
+        }
 
         uint32_t address = 0;
         status = xsdk_present_begin(&address, BEGIN_TIMEOUT_MS);
         if (!NT_SUCCESS(status)) {
-            xsdk_log_write("Mindustry360 diagnostic: present_begin failed 0x%08X at frame %u",
-                           (unsigned)status, (unsigned)frame);
-            break;
+            xsdk_log_write("Mindustry360 diagnostic: present_begin failed 0x%08X", (unsigned)status);
+            for (;;) { }
         }
 
-        // No shaders, vertex buffers, textures, or game code: only clear and present.
-        const uint32_t clear = ((frame / 120u) & 1u) ? SCREEN_CLEAR_B : SCREEN_CLEAR_A;
+        // A red screen means Back was detected. No close/free/cleanup calls are made.
+        const uint32_t clear = back_seen ? SCREEN_CLEAR_BACK : SCREEN_CLEAR_NORMAL;
         xsdk_gpu_resolve(address, width, height, clear);
         xsdk_present_end();
 
         ++frame;
-        if ((frame % 60u) == 0u)
-            xsdk_log_write("Mindustry360 diagnostic: presented %u frames", (unsigned)frame);
+        if ((frame % 300u) == 0u)
+            xsdk_log_write("Mindustry360 diagnostic: running frame %u, Back=%u",
+                           (unsigned)frame, back_seen ? 1u : 0u);
     }
-
-    xsdk_log_write("Mindustry360 diagnostic: Back detected after %u frames", (unsigned)frame);
-    xsdk_log_write("Mindustry360 diagnostic: before present_close");
-    xsdk_present_close();
-    xsdk_log_write("Mindustry360 diagnostic: after present_close");
-    xsdk_log_write("Mindustry360 diagnostic: before gpu_close");
-    status = xsdk_gpu_close();
-    xsdk_log_write("Mindustry360 diagnostic: after gpu_close status 0x%08X", (unsigned)status);
-    if (!NT_SUCCESS(status))
-        xsdk_log_write("Mindustry360 diagnostic: gpu_close failed 0x%08X", (unsigned)status);
-    xsdk_log_write("Mindustry360 diagnostic: stopped after %u frames", (unsigned)frame);
-    return 0;
 }
