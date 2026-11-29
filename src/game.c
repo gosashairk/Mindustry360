@@ -84,7 +84,7 @@ static void draw_cursor(Game *g, PixelFn px) {
     }
 }
 static void draw_hud(Game *g, PixelFn px) {
-    int y0 = SCREEN_H; fill(px, 0, y0, SCREEN_W, 16, 20, 20, 24);
+    int y0 = SCREEN_H - 16; fill(px, 0, y0, SCREEN_W, 16, 20, 20, 24);
     for (int b = 1; b < BLK_COUNT; b++) {
         if (b == BLK_CORE) continue;
         int x = 8 + (b > BLK_CORE ? b - 2 : b - 1) * 28;
