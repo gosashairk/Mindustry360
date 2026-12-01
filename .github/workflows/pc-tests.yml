@@ -1,0 +1,14 @@
+name: Mindustry360 PC logic tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  pc-logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile strict C tests
+        run: gcc -std=c17 -Wall -Wextra -Werror -Isrc pc/test_game.c src/game.c -o mindustry360-pc-tests
+      - name: Run logic tests
+        run: ./mindustry360-pc-tests
