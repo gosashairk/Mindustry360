@@ -18,6 +18,7 @@ void game_init(Game *g, uint32_t seed) {
         for (int x = MAP_W/2 - 1; x <= MAP_W/2 + 1; x++) g->t[y][x].block = BLK_CORE;
     g->cx = MAP_W/2 + 3; g->cy = MAP_H/2; g->old_cx = g->cx; g->old_cy = g->cy;
     g->cam_y = MAP_H/2 - VIEW_H/2; g->selected = BLK_WALL; g->full_redraw = 1;
+    g->copper = 20; g->lead = 10; /* starter stock */
 }
 static void mark(Game *g, int x, int y) { if (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H) g->t[y][x].dirty = 1; }
 void game_update(Game *g, const Input *in) {
@@ -43,11 +44,29 @@ void game_update(Game *g, const Input *in) {
     if (in->lb && !g->prev_lb) { g->selected--; if (g->selected == BLK_CORE) g->selected = BLK_WALL; if (g->selected < 1) g->selected = BLK_CONVEYOR; }
     g->prev_lb = in->lb; g->prev_rb = in->rb;
     Tile *t = &g->t[g->cy][g->cx];
-    if (in->a && t->block == BLK_NONE) {
-        if (g->selected != BLK_DRILL || t->floor == FLOOR_COPPER || t->floor == FLOOR_LEAD) t->block = g->selected;
-        t->dirty = 1;
+    if (in->a && !g->prev_a && t->block == BLK_NONE) {
+        int cost_copper = g->selected == BLK_DRILL ? 3 : 1;
+        if ((g->selected == BLK_WALL || g->selected == BLK_CONVEYOR) && g->copper >= cost_copper) {
+            g->copper -= cost_copper; t->block = g->selected; t->dirty = 1;
+        } else if (g->selected == BLK_DRILL && (t->floor == FLOOR_COPPER || t->floor == FLOOR_LEAD) && g->copper >= cost_copper) {
+            g->copper -= cost_copper; t->block = BLK_DRILL; t->dirty = 1;
+        }
     }
-    if (in->b && t->block != BLK_NONE && t->block != BLK_CORE) { t->block = BLK_NONE; t->dirty = 1; }
+    if (in->b && !g->prev_b && t->block != BLK_NONE && t->block != BLK_CORE) {
+        if (t->block == BLK_DRILL) g->copper += 2; else g->copper += 1;
+        t->block = BLK_NONE; t->dirty = 1;
+    }
+    /* Drills mine the ore below them into the core's shared inventory. */
+    if (++g->mine_tick >= 30) {
+        g->mine_tick = 0;
+        for (int y = 0; y < MAP_H; ++y) for (int x = 0; x < MAP_W; ++x) {
+            Tile *d = &g->t[y][x];
+            if (d->block == BLK_DRILL) {
+                if (d->floor == FLOOR_COPPER && g->copper < 999) ++g->copper;
+                else if (d->floor == FLOOR_LEAD && g->lead < 999) ++g->lead;
+            }
+        }
+    }
     g->prev_a = in->a; g->prev_b = in->b;
 }
 static void fill(PixelFn px, int x0, int y0, int w, int h, uint8_t r, uint8_t g, uint8_t b) {
