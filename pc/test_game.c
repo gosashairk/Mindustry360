@@ -52,10 +52,13 @@ static void test_build_remove_and_selection(void) {
     game_init(&g, 12345u);
     Input in = {0};
     g.cx = 2; g.cy = 2; g.cam_y = 0; g.selected = BLK_WALL;
+    int start_copper = g.copper;
     in.a = 1; game_update(&g, &in);
     assert(g.t[2][2].block == BLK_WALL);
+    assert(g.copper == start_copper - 1);
     in.a = 0; in.b = 1; game_update(&g, &in);
     assert(g.t[2][2].block == BLK_NONE);
+    assert(g.copper == start_copper); /* refund on dismantle */
     in.b = 0;
 
     in.rb = 1; game_update(&g, &in);
@@ -67,10 +70,17 @@ static void test_build_remove_and_selection(void) {
             if (g.t[y][x].floor == FLOOR_COPPER) { rx = x; ry = y; break; }
     assert(rx >= 0 && ry >= 0);
     g.cx = rx; g.cy = ry;
+    int before_mining = g.copper;
     in.a = 1; game_update(&g, &in);
     assert(g.t[ry][rx].block == BLK_DRILL);
-    in.a = 0; in.b = 1; game_update(&g, &in);
+    assert(g.copper == before_mining - 3);
+    in.a = 0;
+    for (int i = 0; i < 30; ++i) game_update(&g, &in);
+    assert(g.copper == before_mining - 2); /* one ore mined */
+    in.b = 1; game_update(&g, &in);
     assert(g.t[ry][rx].block == BLK_NONE);
+    in.b = 0;
+    assert(g.copper == before_mining); /* dismantling refunds drill cost */
 }
 static void test_renderer_bounds(void) {
     static Game g;
