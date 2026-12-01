@@ -24,6 +24,8 @@ typedef struct {
     int move_cd, prev_a, prev_b, prev_lb, prev_rb;
     int old_cx, old_cy;
     uint32_t seed;
+    int copper, lead;
+    int mine_tick;
 } Game;
 typedef void (*PixelFn)(int x, int y, uint8_t r, uint8_t g, uint8_t b);
 void game_init(Game *g, uint32_t seed);
