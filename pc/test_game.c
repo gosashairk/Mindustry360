@@ -1,6 +1,8 @@
 #include "../src/game.h"
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
+
 static int rendered_pixels;
 static void test_pixel(int x, int y, uint8_t r, uint8_t g, uint8_t b) {
     (void)r; (void)g; (void)b;
@@ -22,26 +24,33 @@ static int count_block(const Game *g, int block) {
             count += g->t[y][x].block == block;
     return count;
 }
-int main(void) {
+static void test_world_generation(void) {
+    static Game a, b;
+    game_init(&a, 12345u);
+    game_init(&b, 12345u);
+    assert(count_block(&a, BLK_CORE) == 9);
+    assert(count_floor(&a, FLOOR_COPPER) > 0);
+    assert(count_floor(&a, FLOOR_LEAD) > 0);
+    assert(count_floor(&a, FLOOR_SAND) > 0);
+    assert(a.cx >= 0 && a.cx < MAP_W && a.cy >= 0 && a.cy < MAP_H);
+    assert(memcmp(a.t, b.t, sizeof a.t) == 0); /* same seed => same map */
+}
+static void test_cursor_limits(void) {
+    static Game g;
+    game_init(&g, 9u);
+    Input in = {0};
+    in.dx = -1; in.dy = -1;
+    for (int i = 0; i < 400; ++i) game_update(&g, &in);
+    assert(g.cx == 0 && g.cy == 0);
+    in.dx = 1; in.dy = 1;
+    for (int i = 0; i < 600; ++i) game_update(&g, &in);
+    assert(g.cx == MAP_W - 1 && g.cy == MAP_H - 1);
+    assert(g.cam_y >= 0 && g.cam_y <= MAP_H - VIEW_H);
+}
+static void test_build_remove_and_selection(void) {
     static Game g;
     game_init(&g, 12345u);
-    assert(count_block(&g, BLK_CORE) == 9);
-    assert(count_floor(&g, FLOOR_COPPER) > 0);
-    assert(count_floor(&g, FLOOR_LEAD) > 0);
-    assert(g.cx >= 0 && g.cx < MAP_W && g.cy >= 0 && g.cy < MAP_H);
-
     Input in = {0};
-    in.dx = 1;
-    for (int i = 0; i < 16; ++i) game_update(&g, &in);
-    assert(g.cx > MAP_W / 2);
-    in.dx = 0;
-    for (int i = 0; i < 300; ++i) { in.dx = 1; game_update(&g, &in); }
-    assert(g.cx == MAP_W - 1);
-    in.dx = 0;
-    for (int i = 0; i < 300; ++i) { in.dy = 1; game_update(&g, &in); }
-    assert(g.cy == MAP_H - 1);
-    in.dy = 0;
-
     g.cx = 2; g.cy = 2; g.cam_y = 0; g.selected = BLK_WALL;
     in.a = 1; game_update(&g, &in);
     assert(g.t[2][2].block == BLK_WALL);
@@ -60,9 +69,22 @@ int main(void) {
     g.cx = rx; g.cy = ry;
     in.a = 1; game_update(&g, &in);
     assert(g.t[ry][rx].block == BLK_DRILL);
-
+    in.a = 0; in.b = 1; game_update(&g, &in);
+    assert(g.t[ry][rx].block == BLK_NONE);
+}
+static void test_renderer_bounds(void) {
+    static Game g;
+    game_init(&g, 42u);
     game_render(&g, test_pixel);
     assert(rendered_pixels > 0);
+    /* A full redraw should cover the visible map and HUD, not just cursor. */
+    assert(rendered_pixels >= MAP_W * VIEW_H * TILE * TILE);
+}
+int main(void) {
+    test_world_generation();
+    test_cursor_limits();
+    test_build_remove_and_selection();
+    test_renderer_bounds();
     puts("Mindustry360 PC logic tests: PASS");
     return 0;
 }
