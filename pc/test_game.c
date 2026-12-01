@@ -1,7 +1,13 @@
 #include "../src/game.h"
 #include <assert.h>
 #include <stdio.h>
-
+static int rendered_pixels;
+static void test_pixel(int x, int y, uint8_t r, uint8_t g, uint8_t b) {
+    (void)r; (void)g; (void)b;
+    assert(x >= 0 && x < SCREEN_W);
+    assert(y >= 0 && y < SCREEN_H);
+    rendered_pixels++;
+}
 static int count_floor(const Game *g, int floor) {
     int count = 0;
     for (int y = 0; y < MAP_H; ++y)
@@ -55,7 +61,8 @@ int main(void) {
     in.a = 1; game_update(&g, &in);
     assert(g.t[ry][rx].block == BLK_DRILL);
 
-    game_render(&g, (PixelFn)0); /* Rendering callback is validated in the PC renderer test. */
+    game_render(&g, test_pixel);
+    assert(rendered_pixels > 0);
     puts("Mindustry360 PC logic tests: PASS");
     return 0;
 }
