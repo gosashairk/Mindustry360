@@ -35,10 +35,8 @@ jobs:
         run: cmake --build build
       - name: Stage console folder
         run: mkdir -p dist/Mindustry360 && cp build/mindustry360.xex dist/Mindustry360/default.xex && cp README.txt dist/Mindustry360/README.txt
-      - name: Zip for Aurora
-        run: cd dist && zip -r Mindustry360-Aurora.zip Mindustry360
       - uses: actions/upload-artifact@v4
         with:
           name: Mindustry360-XEX
-          path: dist/Mindustry360-Aurora.zip
+          path: dist/Mindustry360/
           if-no-files-found: error
