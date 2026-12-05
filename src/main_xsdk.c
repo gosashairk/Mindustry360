@@ -1,4 +1,4 @@
-// Mindustry360 diagnostic 23: detect Back, show red, then return without GPU/present cleanup.
+// Mindustry360 diagnostic 24: isolate XEX return from explicit GPU/presentation teardown.
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -13,13 +13,14 @@ enum {
     BEGIN_TIMEOUT_MS = 5000,
     POLL_EVERY_FRAMES = 6,
     RED_HOLD_FRAMES = 120,
-    SCREEN_CLEAR_NORMAL = 0xFF101018,
+    SCREEN_CLEAR_NORMAL = 0xFF183050,
     SCREEN_CLEAR_BACK = 0xFFB02020
 };
 
 int main(void)
 {
-    xsdk_log_write("Mindustry360 diagnostic 23: Back detection, delayed return without cleanup");
+    xsdk_log_write("Mindustry360 diagnostic 24: colored screen; return without explicit teardown");
+
     NTSTATUS status = xsdk_gpu_open();
     if (!NT_SUCCESS(status)) {
         xsdk_log_write("Mindustry360 diagnostic: gpu_open failed 0x%08X", (unsigned)status);
@@ -34,6 +35,7 @@ int main(void)
     }
 
     xsdk_log_write("Mindustry360 diagnostic: presentation opened %ux%u", (unsigned)width, (unsigned)height);
+
     bool back_seen = false;
     uint32_t frame = 0;
     uint32_t red_frames = 0;
@@ -55,26 +57,17 @@ int main(void)
             for (;;) { }
         }
 
-        const uint32_t clear = back_seen ? SCREEN_CLEAR_BACK : SCREEN_CLEAR_NORMAL;
-        xsdk_gpu_resolve(address, width, height, clear);
+        xsdk_gpu_resolve(address, width, height,
+                         back_seen ? SCREEN_CLEAR_BACK : SCREEN_CLEAR_NORMAL);
         xsdk_present_end();
         ++frame;
 
         if (back_seen) {
             ++red_frames;
             if (red_frames >= RED_HOLD_FRAMES) {
-                xsdk_log_write("Mindustry360 diagnostic: Back test complete; closing presentation and GPU");
-                break;
+                xsdk_log_write("Mindustry360 diagnostic: red hold complete; returning from main without xsdk_present_close/xsdk_gpu_close");
+                return 0;
             }
         }
     }
-
-    xsdk_present_close();
-    status = xsdk_gpu_close();
-    if (!NT_SUCCESS(status)) {
-        xsdk_log_write("Mindustry360 diagnostic: gpu_close failed 0x%08X", (unsigned)status);
-        return 1;
-    }
-    xsdk_log_write("Mindustry360 diagnostic: clean shutdown complete");
-    return 0;
 }
