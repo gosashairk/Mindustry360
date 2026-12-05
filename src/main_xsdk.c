@@ -63,9 +63,18 @@ int main(void)
         if (back_seen) {
             ++red_frames;
             if (red_frames >= RED_HOLD_FRAMES) {
-                xsdk_log_write("Mindustry360 diagnostic: returning from main without GPU/present cleanup");
-                return 0;
+                xsdk_log_write("Mindustry360 diagnostic: Back test complete; closing presentation and GPU");
+                break;
             }
         }
     }
+
+    xsdk_present_close();
+    status = xsdk_gpu_close();
+    if (!NT_SUCCESS(status)) {
+        xsdk_log_write("Mindustry360 diagnostic: gpu_close failed 0x%08X", (unsigned)status);
+        return 1;
+    }
+    xsdk_log_write("Mindustry360 diagnostic: clean shutdown complete");
+    return 0;
 }
