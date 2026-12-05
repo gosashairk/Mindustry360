@@ -35,8 +35,8 @@ static void put_pixel(int x, int y, uint8_t r, uint8_t g, uint8_t b)
 
 static int stick_direction(int16_t value)
 {
-    if (value > STICK_DEAD_ZONE) return 1;
-    if (value < -STICK_DEAD_ZONE) return -1;
+    if ((int32_t)value > 8000) return 1;
+    if ((int32_t)value < -8000) return -1;
     return 0;
 }
 
