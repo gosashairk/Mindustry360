@@ -2,7 +2,7 @@ name: Build Mindustry360 XEX
 on:
   workflow_dispatch:
   push:
-    branches: [ main, game-loop-first-render ]
+    branches: [ main, game-loop-first-render, fix/vertex-shader-layout ]
 jobs:
   build-xex:
     runs-on: ubuntu-24.04
