@@ -51,6 +51,14 @@ static void read_game_input(Input *out, bool *back)
     const INPUT_GAMEPAD *pad = &state.gamepad;
     out->dx = stick_direction(pad->thumb_lx);
     out->dy = -stick_direction(pad->thumb_ly);
+    if (out->dx == 0) {
+        if (pad->buttons & INPUT_GAMEPAD_DPAD_RIGHT) out->dx = 1;
+        else if (pad->buttons & INPUT_GAMEPAD_DPAD_LEFT) out->dx = -1;
+    }
+    if (out->dy == 0) {
+        if (pad->buttons & INPUT_GAMEPAD_DPAD_UP) out->dy = -1;
+        else if (pad->buttons & INPUT_GAMEPAD_DPAD_DOWN) out->dy = 1;
+    }
     out->a = (pad->buttons & INPUT_GAMEPAD_A) != 0;
     out->b = (pad->buttons & INPUT_GAMEPAD_B) != 0;
     out->lb = (pad->buttons & INPUT_GAMEPAD_LEFT_SHOULDER) != 0;
