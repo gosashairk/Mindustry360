@@ -38,5 +38,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Mindustry360-XEX
-          path: dist/Mindustry360/
+          path: dist/
           if-no-files-found: error
